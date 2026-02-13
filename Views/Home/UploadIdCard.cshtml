@@ -1,0 +1,61 @@
+@model E_Voting.Models.User
+
+@{
+    ViewData["Title"] = "Upload ID Card";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Upload ID Card</h5>
+                </div>
+                <div class="card-body">
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            @TempData["Success"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    <p class="text-muted mb-4">
+                        Please upload a clear image of your national ID card or voter ID. Supported formats: JPG, PNG, WebP. Max size: 5MB.
+                    </p>
+
+                    @if (!string.IsNullOrEmpty(Model.IdCardPath))
+                    {
+                        <div class="mb-4">
+                            <h6>Current ID Card:</h6>
+                            <img src="@Model.IdCardPath" alt="ID Card" class="img-fluid rounded" style="max-height: 300px;" />
+                        </div>
+                    }
+
+                    <form method="post" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="idCardFile" class="form-label">Select ID Card Image</label>
+                            <input type="file" class="form-control" id="idCardFile" name="idCardFile" accept="image/*" required />
+                            <small class="text-muted d-block mt-2">
+                                <i class="bi bi-info-circle"></i> Upload a clear, readable image of your ID card
+                            </small>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">Upload ID Card</button>
+                            <a asp-action="Profile" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

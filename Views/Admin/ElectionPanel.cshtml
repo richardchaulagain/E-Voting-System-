@@ -1,0 +1,160 @@
+@model E_Voting.Models.Election
+@{
+    ViewData["Title"] = "Election Panel";
+}
+
+<div class="admin-container">
+    <div class="admin-header">
+        <h1>Election Scheduling Panel</h1>
+        <p class="text-muted">Schedule candidate registration and voting periods</p>
+    </div>
+
+    @if (!string.IsNullOrEmpty(TempData["SuccessMessage"]?.ToString()))
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(TempData["ErrorMessage"]?.ToString()))
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (Model != null)
+    {
+        <div class="election-status card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Election Status</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Candidate Registration Period</h6>
+                        @if (Model.CandidateRegistrationStartDate.HasValue && Model.CandidateRegistrationEndDate.HasValue)
+                        {
+                            <p class="text-success">
+                                <strong>Start:</strong> @Model.CandidateRegistrationStartDate.Value.ToString("MMM dd, yyyy HH:mm") <br />
+                                <strong>End:</strong> @Model.CandidateRegistrationEndDate.Value.ToString("MMM dd, yyyy HH:mm")
+                            </p>
+                            <p class="mb-0">
+                                <span class="badge bg-info">@(Model.IsCandidateRegistrationOpen() ? "OPEN" : "CLOSED")</span>
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="text-muted"><em>Not scheduled yet</em></p>
+                        }
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Voting Period</h6>
+                        @if (Model.VotingStartDate.HasValue && Model.VotingEndDate.HasValue)
+                        {
+                            <p class="text-success">
+                                <strong>Start:</strong> @Model.VotingStartDate.Value.ToString("MMM dd, yyyy HH:mm") <br />
+                                <strong>End:</strong> @Model.VotingEndDate.Value.ToString("MMM dd, yyyy HH:mm")
+                            </p>
+                            <p class="mb-0">
+                                <span class="badge bg-info">@(Model.IsVotingOpen() ? "OPEN" : "CLOSED")</span>
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="text-muted"><em>Not scheduled yet</em></p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Schedule Candidate Registration Form -->
+        <div class="card mb-4">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">Schedule Candidate Registration Period</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" asp-action="ScheduleCandidateRegistration">
+                    <div class="row">
+                        <div class="col-md-5">
+                            <label for="candidateStartDate" class="form-label">Start Date & Time</label>
+                            <input type="datetime-local" class="form-control" id="candidateStartDate" name="candidateStartDate" 
+                                value="@(Model.CandidateRegistrationStartDate?.ToString("yyyy-MM-ddTHH:mm") ?? "")" required />
+                        </div>
+                        <div class="col-md-5">
+                            <label for="candidateEndDate" class="form-label">End Date & Time</label>
+                            <input type="datetime-local" class="form-control" id="candidateEndDate" name="candidateEndDate" 
+                                value="@(Model.CandidateRegistrationEndDate?.ToString("yyyy-MM-ddTHH:mm") ?? "")" required />
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">Schedule</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Schedule Voting Form -->
+        <div class="card mb-4">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">Schedule Voting Period</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" asp-action="ScheduleVoting">
+                    <div class="row">
+                        <div class="col-md-5">
+                            <label for="votingStartDate" class="form-label">Start Date & Time</label>
+                            <input type="datetime-local" class="form-control" id="votingStartDate" name="votingStartDate" 
+                                value="@(Model.VotingStartDate?.ToString("yyyy-MM-ddTHH:mm") ?? "")" required />
+                        </div>
+                        <div class="col-md-5">
+                            <label for="votingEndDate" class="form-label">End Date & Time</label>
+                            <input type="datetime-local" class="form-control" id="votingEndDate" name="votingEndDate" 
+                                value="@(Model.VotingEndDate?.ToString("yyyy-MM-ddTHH:mm") ?? "")" required />
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">Schedule</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Reset Election Form -->
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0">Actions</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" asp-action="ResetElection" style="display:inline;">
+                    <button type="submit" class="btn btn-warning" onclick="return confirm('Are you sure you want to reset the election schedule?');">
+                        Reset Election Schedule
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">No election data found. Please refresh or contact support.</div>
+    }
+
+</div>
+
+<style>
+    .election-status {
+        margin-bottom: 30px;
+    }
+    
+    .card {
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .card-header {
+        padding: 1rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+</style>

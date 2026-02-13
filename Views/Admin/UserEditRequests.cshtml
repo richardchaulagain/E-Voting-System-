@@ -1,0 +1,70 @@
+@model List<E_Voting.Models.UserEditRequestViewModel>
+
+@{
+    ViewData["Title"] = "User Edit Requests";
+}
+
+<h2>User Edit Requests</h2>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>UserId</th>
+            <th>Requested At</th>
+            <th>Status</th>
+            <th>Full Name</th>
+            <th>Phone</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var vm in Model)
+        {
+            <tr>
+                <td>@vm.Request.Id</td>
+                <td>@vm.UserId<br /><small>@vm.UserName</small><br /><small class="text-muted">@vm.UserEmail</small></td>
+                <td>@vm.Request.RequestedAt</td>
+                <td>@vm.Request.Status</td>
+                <td>@vm.Request.FullName</td>
+                <td>@vm.Request.PhoneNumber</td>
+                <td>
+                    @if (vm.Request.Status == "Pending")
+                    {
+                        <form asp-action="ApproveUserEdit" method="post" class="d-inline">
+                            <input type="hidden" name="id" value="@vm.Request.Id" />
+                            <button class="btn btn-sm btn-success" type="submit">Approve</button>
+                        </form>
+                        <button class="btn btn-sm btn-danger ms-1" data-bs-toggle="modal" data-bs-target="#rejectModal@vm.Request.Id">Reject</button>
+
+                        <!-- Modal -->
+                                                <div class="modal fade" id="rejectModal@vm.Request.Id" tabindex="-1">
+                          <div class="modal-dialog">
+                            <div class="modal-content">
+                              <div class="modal-header">
+                                <h5 class="modal-title">Reject Request</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                              </div>
+                              <div class="modal-body">
+                                <form asp-action="RejectUserEdit" method="post">
+                                                                        <input type="hidden" name="id" value="@vm.Request.Id" />
+                                    <div class="mb-3">
+                                        <label class="form-label">Rejection Reason</label>
+                                        <textarea name="rejectionReason" class="form-control"></textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-danger">Reject</button>
+                                </form>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                    }
+                    else
+                    {
+                                                <span class="text-muted">@vm.Request.Status</span>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

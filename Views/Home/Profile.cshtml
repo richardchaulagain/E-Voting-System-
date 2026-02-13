@@ -1,0 +1,76 @@
+@model E_Voting.Models.User
+
+@{
+    ViewData["Title"] = "Profile";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    @if (!string.IsNullOrEmpty(Model.PhotoPath))
+                    {
+                        <img src="@Model.PhotoPath" alt="Profile Photo" class="img-fluid rounded mb-2" style="max-height:250px;" onerror="this.style.display='none'" />
+                    }
+                    
+                    @if (string.IsNullOrEmpty(Model.PhotoPath))
+                    {
+                        <!-- Show user profile icon as fallback -->
+                        <div class="placeholder bg-light text-secondary p-5 rounded" style="display: flex; align-items: center; justify-content: center; min-height: 250px;">
+                            <svg width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                    }
+
+                    <h5 class="card-title mt-2">@Model.FullName</h5>
+                    <p class="text-muted">@Model.UniqueId</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Account Details</h5>
+                    <dl class="row">
+                        <dt class="col-sm-3">Email</dt>
+                        <dd class="col-sm-9">@Model.Email</dd>
+
+                        <dt class="col-sm-3">Phone</dt>
+                        <dd class="col-sm-9">@Model.PhoneNumber</dd>
+
+                        <dt class="col-sm-3">Father's Name</dt>
+                        <dd class="col-sm-9">@Model.FatherName</dd>
+
+                        <dt class="col-sm-3">Mother's Name</dt>
+                        <dd class="col-sm-9">@Model.MotherName</dd>
+
+                        <dt class="col-sm-3">Permanent Address</dt>
+                        <dd class="col-sm-9">@Model.PermanentAddress</dd>
+
+                        <dt class="col-sm-3">Province</dt>
+                        <dd class="col-sm-9">@(Model.Province?.Name ?? "Not specified")</dd>
+
+                        <dt class="col-sm-3">District</dt>
+                        <dd class="col-sm-9">@(Model.District?.Name ?? "Not specified")</dd>
+
+                        <dt class="col-sm-3">ID Card</dt>
+                        <dd class="col-sm-9">
+                            @if (!string.IsNullOrEmpty(Model.IdCardPath))
+                            {
+                                <a href="@Model.IdCardPath" target="_blank" class="btn btn-sm btn-info">View ID Card (Upload)</a>
+                            }
+                            <a asp-action="ViewIdCard" class="btn btn-sm btn-primary ms-2">View Digital ID</a>
+                        </dd>
+
+                    </dl>
+
+                    <a asp-action="Dashboard" class="btn btn-outline-secondary">Back to Dashboard</a>
+                    <a asp-action="RequestProfileEdit" class="btn btn-warning ms-2">Request Profile Edit</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

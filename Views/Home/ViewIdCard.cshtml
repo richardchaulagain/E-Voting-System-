@@ -1,0 +1,136 @@
+@model E_Voting.Models.User
+@{
+    ViewData["Title"] = "ID Card";
+}
+
+<link rel="stylesheet" href="~/css/idcard.css" asp-append-version="true" />
+
+<div class="container mt-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <!-- ID Card Container -->
+            <div class="id-card">
+                <!-- Header Section with Red Banner -->
+                <div class="id-card-header">
+                    <div class="red-banner"></div>
+                    <div class="header-content">
+                        <div class="school-logo">
+                            <svg width="60" height="60" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="50" cy="25" r="8" fill="#FFC107"></circle>
+                                <path d="M50 35 L35 50 L40 50 L40 65 L60 65 L60 50 L65 50 Z" fill="#663399" stroke="#FFC107" stroke-width="1.5"></path>
+                                <path d="M50 50 L30 70 M50 50 L70 70" stroke="#FFC107" stroke-width="2"></path>
+                            </svg>
+                        </div>
+                        <div class="header-text">
+                            <h1>E-VOTING SYSTEM</h1>
+                            <p>Digital Voter ID</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Content -->
+                <div class="id-card-body">
+                    <div class="card-layout">
+                        <!-- Left Side - Photo Section -->
+                        <div class="photo-section">
+                            <div class="photo-container">
+                                @if (!string.IsNullOrEmpty(Model.PhotoPath))
+                                {
+                                    <img src="@Model.PhotoPath" alt="@Model.FullName" class="photo-image" />
+                                }
+                                else
+                                {
+                                    <div class="photo-placeholder">
+                                        <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                            <circle cx="12" cy="7" r="4"></circle>
+                                        </svg>
+                                    </div>
+                                }
+                            </div>
+                            <div class="photo-name">
+                                <h3>@Model.FullName</h3>
+                                <p>@Model.UniqueId</p>
+                            </div>
+                        </div>
+
+                        <!-- Right Side - Details Section -->
+                        <div class="details-section">
+                            <div class="details-content">
+                                <h2 class="voter-name">@Model.FullName</h2>
+                                
+                                <div class="detail-row">
+                                    <label>Email</label>
+                                    <span>@Model.Email</span>
+                                </div>
+
+                                <div class="detail-row">
+                                    <label>Phone</label>
+                                    <span>@(Model.PhoneNumber ?? "Not provided")</span>
+                                </div>
+
+                                <div class="detail-row">
+                                    <label>Father's Name</label>
+                                    <span>@(Model.FatherName ?? "Not provided")</span>
+                                </div>
+
+                                <div class="detail-row">
+                                    <label>Mother's Name</label>
+                                    <span>@(Model.MotherName ?? "Not provided")</span>
+                                </div>
+
+                                <div class="detail-row">
+                                    <label>Province</label>
+                                    <span>@(Model.Province?.Name ?? "Not specified")</span>
+                                </div>
+
+                                <div class="detail-row">
+                                    <label>District</label>
+                                    <span>@(Model.District?.Name ?? "Not specified")</span>
+                                </div>
+
+                                <div class="detail-row">
+                                    <label>Voter ID</label>
+                                    <span class="voter-id">@Model.UniqueId</span>
+                                </div>
+
+                                <div class="detail-row">
+                                    <label>Status</label>
+                                    <span class="voter-status">@(Model.HasVoted ? "Voted" : "Eligible")</span>
+                                </div>
+                            </div>
+
+                            <!-- Signature Section -->
+                            <div class="signature-section">
+                                <div class="signature-line"></div>
+                                <p>Electoral Commission</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Section -->
+                <div class="id-card-footer">
+                    <div class="footer-left">
+                        <span class="qr-icon">📱</span>
+                        <span class="card-number">@Model.UniqueId</span>
+                    </div>
+                    <div class="footer-right">
+                        <p>Valid Digital ID</p>
+                        <p>@DateTime.Now.ToString("yyyy")</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Print Button -->
+            <div class="text-center mt-4">
+                <button class="btn btn-primary me-2" onclick="window.print()">
+                    <i class="fas fa-print"></i> Print ID Card
+                </button>
+                <a asp-action="Profile" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Profile
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

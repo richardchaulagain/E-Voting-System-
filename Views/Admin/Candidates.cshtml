@@ -1,0 +1,56 @@
+@model List<E_Voting.Models.Candidate>
+@{
+    ViewData["Title"] = "Candidates Management";
+}
+
+<div class="admin-container">
+    <div class="admin-header">
+        <h1>Candidates Management</h1>
+        <p class="text-muted">View and manage all approved candidates</p>
+    </div>
+
+    @if (Model.Any())
+    {
+        <div class="candidates-grid">
+            @foreach (var candidate in Model)
+            {
+                <div class="candidate-card-admin">
+                    <div class="candidate-photo-placeholder">
+                        @if (!string.IsNullOrEmpty(candidate.PhotoUrl))
+                        {
+                            <img src="@candidate.PhotoUrl" alt="@candidate.Name" class="candidate-photo">
+                        }
+                        else
+                        {
+                            <svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        }
+                    </div>
+                    <div class="candidate-info">
+                        <h3>@candidate.Name</h3>
+                        <p class="candidate-bio">@candidate.Bio</p>
+                        <div class="candidate-stats">
+                            <div class="stat">
+                                <span class="stat-label">Votes</span>
+                                <span class="stat-value">@candidate.VoteCount</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <h3>No Candidates Found</h3>
+            <p>No candidates have been approved yet.</p>
+        </div>
+    }
+</div>
