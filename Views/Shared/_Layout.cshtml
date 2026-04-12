@@ -8,74 +8,101 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <style>
+        .custom-header {
+            background: #2b5bd9;
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .header-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .header-nav {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .header-nav a {
+            color: white;
+            text-decoration: none;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+
+        .header-nav a:hover {
+            opacity: 0.8;
+        }
+
+        .header-nav a.active {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+        }
+
+        .header-nav .nav-link {
+            color: white !important;
+            text-decoration: none;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+
+        .header-nav .nav-link:hover {
+            opacity: 0.8;
+        }
+
+        .header-nav .welcome-text {
+            color: white;
+            font-size: 16px;
+        }
+    </style>
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-    <div class="container-fluid">
-        <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">E_Voting</a>
+    @{
+        var userId = Context.Session.GetInt32("UserId");
+        var userName = Context.Session.GetString("UserName");
+        var userRole = Context.Session.GetString("UserRole");
+    }
 
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
-                aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-
-        <div class="collapse navbar-collapse" id="navbarNav">
-            <!-- Left Side -->
-            <ul class="navbar-nav me-auto">
-                <!--<li class="nav-item">-->
-                    <!--<a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>-->
-                </li>
-                <!--<li class="nav-item">-->
-                    <!--<a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>-->
-                </li>
-            </ul>
-
-            <!-- Right Side -->
-            <ul class="navbar-nav ms-auto">
-                @{
-                    var userId = Context.Session.GetInt32("UserId");
-                    var userName = Context.Session.GetString("UserName");
-                    var userRole = Context.Session.GetString("UserRole");
-                }
-
-                @if (userId.HasValue)
-                {
-                    <!-- User is logged in -->
-                    <li class="nav-item">
-                        <span class="nav-link text-dark">Welcome, @userName</span>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Profile">My Profile</a>
-                    </li>
-                    @if (userRole == "Admin")
-                    {
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Admin" asp-action="Dashboard">Admin Dashboard</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Admin" asp-action="UserEditRequests">Edit Requests</a>
-                        </li>
-                    }
-                    <li class="nav-item">
-                        <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Logout">Logout</a>
-                    </li>
-                }
-                else
-                {
-                    <!-- User is not logged in -->
-                    <li class="nav-item">
-                        <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Login">Login</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Signup">Signup</a>
-                    </li>
-                }
-            </ul>
+    <!-- Custom Nav Bar Similar to Home/Index.cshtml -->
+    <header class="custom-header">
+        <div class="header-logo">
+            <span>📋</span>
+            <span>E-Voting System for Students</span>
         </div>
-    </div>
-</nav>
-
+        <nav class="header-nav">
+            @if (userId.HasValue)
+            {
+                <!-- User is logged in -->
+                <span class="welcome-text">Welcome, @userName</span>
+                
+                @if (userRole == "Admin")
+                {
+                    <a asp-controller="Admin" asp-action="Dashboard">⚙️ Admin Dashboard</a>
+                    <a asp-controller="Admin" asp-action="UserEditRequests">📝 Edit Requests</a>
+                }
+                <a asp-controller="Home" asp-action="Profile">👤 My Profile</a>
+                <a asp-controller="Home" asp-action="Logout">🚪 Logout</a>
+                
+            }
+            else
+            {
+                <!-- User is not logged in -->
+                <a asp-controller="Home" asp-action="Index" class="@(ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")">🏠 Home</a>
+                <a asp-controller="Home" asp-action="Login">🔐 Login</a>
+                <a asp-controller="Home" asp-action="Signup">📝 Signup</a>
+            }
+        </nav>
     </header>
     <div class="container">
         <main role="main" class="pb-3">
@@ -83,11 +110,11 @@
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2025 - E_Voting - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
+    @* <footer class="border-top footer text-muted">
+         <div class="container">
+            &copy; 2025 - E_Voting 
+        </div> 
+    </footer> *@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

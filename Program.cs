@@ -22,6 +22,7 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ICandidateRepository, CandidateRepository>();
 builder.Services.AddScoped<IVoteRepository, VoteRepository>();
 builder.Services.AddScoped<ICandidateRequestRepository, CandidateRequestRepository>();
+builder.Services.AddScoped<IQuestionAnswerRepository, QuestionAnswerRepository>();
 
 var app = builder.Build();
 
@@ -73,10 +74,27 @@ using (var scope = app.Services.CreateScope())
             ctx.SaveChanges();
         }
 
-        // Ensure an election row exists
-        if (!ctx.Elections.Any())
+        // Ensure an election row exists with proper dates
+        var existingElection = ctx.Elections.FirstOrDefault();
+        if (existingElection == null)
         {
-            ctx.Elections.Add(new E_Voting.Models.Election { IsOpen = false });
+            ctx.Elections.Add(new E_Voting.Models.Election 
+            { 
+                CandidateRegistrationStartDate = DateTime.Now.AddDays(-1), // Started yesterday
+                CandidateRegistrationEndDate = DateTime.Now.AddDays(7), // Ends in 7 days
+                VotingStartDate = DateTime.Now.AddDays(8), // Starts after registration
+                VotingEndDate = DateTime.Now.AddDays(15), // Ends 7 days later
+                IsOpen = false 
+            });
+            ctx.SaveChanges();
+        }
+        else if (!existingElection.CandidateRegistrationStartDate.HasValue || !existingElection.VotingStartDate.HasValue)
+        {
+            // Update existing election if dates are not set
+            existingElection.CandidateRegistrationStartDate = DateTime.Now.AddDays(-1);
+            existingElection.CandidateRegistrationEndDate = DateTime.Now.AddDays(7);
+            existingElection.VotingStartDate = DateTime.Now.AddDays(8);
+            existingElection.VotingEndDate = DateTime.Now.AddDays(15);
             ctx.SaveChanges();
         }
     }

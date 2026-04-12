@@ -12,6 +12,7 @@ namespace E_Voting.Controllers
         private readonly ICandidateRepository _candidateRepository;
         private readonly ICandidateRequestRepository _candidateRequestRepository;
         private readonly IVoteRepository _voteRepository;
+        private readonly IQuestionAnswerRepository _questionAnswerRepository;
             private readonly E_Voting.Data.ApplicationDbContext _context;
 
         public AdminController(
@@ -19,12 +20,14 @@ namespace E_Voting.Controllers
             ICandidateRepository candidateRepository,
             ICandidateRequestRepository candidateRequestRepository,
             IVoteRepository voteRepository,
+            IQuestionAnswerRepository questionAnswerRepository,
             E_Voting.Data.ApplicationDbContext context)
         {
             _userRepository = userRepository;
             _candidateRepository = candidateRepository;
             _candidateRequestRepository = candidateRequestRepository;
             _voteRepository = voteRepository;
+            _questionAnswerRepository = questionAnswerRepository;
             _context = context;
         }
 
@@ -554,7 +557,12 @@ namespace E_Voting.Controllers
 
             try
             {
-                var candidates = await _candidateRepository.GetAllCandidatesAsync();
+                var election = await _context.Elections.FirstOrDefaultAsync();
+                var electionActive = election != null && election.HasActiveElection();
+                var candidates = electionActive
+                    ? await _candidateRepository.GetAllCandidatesAsync()
+                    : new List<Candidate>();
+
                 return View(candidates);
             }
             catch (Exception ex)
@@ -573,14 +581,24 @@ namespace E_Voting.Controllers
 
             try
             {
-                var candidates = await _candidateRepository.GetAllCandidatesAsync();
-                var votes = await _voteRepository.GetAllVotesAsync();
-                var totalVotes = votes.Count;
+                var election = await _context.Elections.FirstOrDefaultAsync();
+                var electionActive = election != null && election.HasActiveElection();
+                var candidates = electionActive
+                    ? await _candidateRepository.GetAllCandidatesAsync()
+                    : new List<Candidate>();
 
+                var votes = electionActive
+                    ? await _voteRepository.GetAllVotesAsync()
+                    : new List<Vote>();
+
+                var totalVotes = votes.Count;
+                var orderedCandidates = candidates.OrderByDescending(c => c.VoteCount).ToList();
                 var model = new
                 {
-                    Candidates = candidates.OrderByDescending(c => c.VoteCount).ToList(),
-                    TotalVotes = totalVotes
+                    Candidates = orderedCandidates,
+                    TotalVotes = totalVotes,
+                    ResultsPublished = election?.ResultsPublished ?? false,
+                    Winner = orderedCandidates.FirstOrDefault()
                 };
 
                 return View(model);
@@ -710,6 +728,7 @@ namespace E_Voting.Controllers
                     election.VotingStartDate = null;
                     election.VotingEndDate = null;
                     election.IsOpen = false;
+                    election.ResultsPublished = false;
                     _context.Elections.Update(election);
                     await _context.SaveChangesAsync();
                 }
@@ -764,6 +783,135 @@ namespace E_Voting.Controllers
             }
             TempData["SuccessMessage"] = "Election closed. Candidate applications are now disabled.";
             return RedirectToAction("ElectionPanel");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PublishResults()
+        {
+            var accessCheck = await CheckAdminAccessAsync();
+            if (accessCheck != null)
+                return accessCheck;
+
+            var election = await _context.Elections.FirstOrDefaultAsync();
+            if (election == null)
+            {
+                TempData["ErrorMessage"] = "Election record not found.";
+                return RedirectToAction("ElectionPanel");
+            }
+
+            election.ResultsPublished = true;
+            _context.Elections.Update(election);
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Voting results are now published to users.";
+            return RedirectToAction("ElectionPanel");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UnpublishResults()
+        {
+            var accessCheck = await CheckAdminAccessAsync();
+            if (accessCheck != null)
+                return accessCheck;
+
+            var election = await _context.Elections.FirstOrDefaultAsync();
+            if (election == null)
+            {
+                TempData["ErrorMessage"] = "Election record not found.";
+                return RedirectToAction("ElectionPanel");
+            }
+
+            election.ResultsPublished = false;
+            _context.Elections.Update(election);
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Voting results are no longer visible to users.";
+            return RedirectToAction("ElectionPanel");
+        }
+
+        // GET: QuestionAnswers
+        public async Task<IActionResult> QuestionAnswers()
+        {
+            var accessCheck = await CheckAdminAccessAsync();
+            if (accessCheck != null)
+                return accessCheck;
+
+            var qas = await _questionAnswerRepository.GetAllAsync();
+            return View(qas);
+        }
+
+        // GET: Create QuestionAnswer
+        public async Task<IActionResult> CreateQuestionAnswer()
+        {
+            var accessCheck = await CheckAdminAccessAsync();
+            if (accessCheck != null)
+                return accessCheck;
+
+            return View();
+        }
+
+        // POST: Create QuestionAnswer
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateQuestionAnswer(QuestionAnswer model)
+        {
+            var accessCheck = await CheckAdminAccessAsync();
+            if (accessCheck != null)
+                return accessCheck;
+
+            if (ModelState.IsValid)
+            {
+                await _questionAnswerRepository.AddAsync(model);
+                TempData["SuccessMessage"] = "Question and Answer added successfully.";
+                return RedirectToAction("QuestionAnswers");
+            }
+            return View(model);
+        }
+
+        // GET: Edit QuestionAnswer
+        public async Task<IActionResult> EditQuestionAnswer(int id)
+        {
+            var accessCheck = await CheckAdminAccessAsync();
+            if (accessCheck != null)
+                return accessCheck;
+
+            var qa = await _questionAnswerRepository.GetByIdAsync(id);
+            if (qa == null)
+                return NotFound();
+
+            return View(qa);
+        }
+
+        // POST: Edit QuestionAnswer
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditQuestionAnswer(QuestionAnswer model)
+        {
+            var accessCheck = await CheckAdminAccessAsync();
+            if (accessCheck != null)
+                return accessCheck;
+
+            if (ModelState.IsValid)
+            {
+                await _questionAnswerRepository.UpdateAsync(model);
+                TempData["SuccessMessage"] = "Question and Answer updated successfully.";
+                return RedirectToAction("QuestionAnswers");
+            }
+            return View(model);
+        }
+
+        // POST: Delete QuestionAnswer
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteQuestionAnswer(int id)
+        {
+            var accessCheck = await CheckAdminAccessAsync();
+            if (accessCheck != null)
+                return accessCheck;
+
+            await _questionAnswerRepository.DeleteAsync(id);
+            TempData["SuccessMessage"] = "Question and Answer deleted successfully.";
+            return RedirectToAction("QuestionAnswers");
         }
     }
 }

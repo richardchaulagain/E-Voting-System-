@@ -18,6 +18,7 @@ namespace E_Voting.Data
         public DbSet<Province> Provinces { get; set; }
         public DbSet<District> Districts { get; set; }
         public DbSet<Election> Elections { get; set; }
+        public DbSet<QuestionAnswer> QuestionAnswers { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

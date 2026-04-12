@@ -3,6 +3,7 @@ using E_Voting.Data.Repositories;
 using E_Voting.Models;
 using E_Voting.Utilities;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace E_Voting.Controllers
 {
@@ -40,7 +41,30 @@ namespace E_Voting.Controllers
 
             await _userRepository.AddUserAsync(admin);
 
-            ViewBag.Message = "Admin user created successfully! Email: admin@evoting.com, Password: Admin@123";
+            // Check if election exists
+            var existingElection = await _context.Elections.FirstOrDefaultAsync();
+            if (existingElection == null)
+            {
+                // Create default election schedule
+                var election = new Election
+                {
+                    CandidateRegistrationStartDate = DateTime.Now.AddDays(-1), // Started yesterday
+                    CandidateRegistrationEndDate = DateTime.Now.AddDays(7), // Ends in 7 days
+                    VotingStartDate = DateTime.Now.AddDays(8), // Starts after registration
+                    VotingEndDate = DateTime.Now.AddDays(15), // Ends 7 days later
+                    CreatedAt = DateTime.Now
+                };
+
+                _context.Elections.Add(election);
+                await _context.SaveChangesAsync();
+
+                ViewBag.Message = "Admin user created successfully! Email: admin@evoting.com, Password: Admin@123<br/>Default election schedule created.";
+            }
+            else
+            {
+                ViewBag.Message = "Admin user created successfully! Email: admin@evoting.com, Password: Admin@123<br/>Election already exists.";
+            }
+
             return View();
         }
     }

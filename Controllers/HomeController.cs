@@ -218,15 +218,25 @@ namespace E_Voting.Controllers
                 if (user.Role == "Admin")
                     return RedirectToAction("Dashboard", "Admin");
 
-                var candidates = await _candidateRepository.GetAllCandidatesAsync();
-                var userVote = await _voteRepository.GetUserVoteAsync(userId.Value);
+                var election = await _context.Elections.FirstOrDefaultAsync();
+                var electionActive = election != null && election.HasActiveElection();
+
+                var candidates = electionActive
+                    ? await _candidateRepository.GetAllCandidatesAsync()
+                    : new List<Candidate>();
+
+                var userVote = electionActive
+                    ? await _voteRepository.GetUserVoteAsync(userId.Value)
+                    : null;
 
                 var model = new DashboardViewModel
                 {
                     CurrentUser = user,
                     Candidates = candidates,
                     UserVote = userVote,
-                    HasVoted = user.HasVoted
+                    HasVoted = electionActive && user.HasVoted,
+                    ResultsPublished = election?.ResultsPublished ?? false,
+                    ElectionActive = electionActive
                 };
 
                 return View(model);
@@ -236,6 +246,24 @@ namespace E_Voting.Controllers
                 TempData["ErrorMessage"] = $"An error occurred: {ex.Message}";
                 return RedirectToAction("Index");
             }
+        }
+
+        // GET: Results - show public voting results when published
+        public async Task<IActionResult> Results()
+        {
+            var election = await _context.Elections.FirstOrDefaultAsync();
+            if (election == null || !election.ResultsPublished)
+            {
+                TempData["ErrorMessage"] = "Results are not published yet. Please check back later.";
+                return RedirectToAction("Dashboard");
+            }
+
+            var candidates = await _candidateRepository.GetAllCandidatesAsync();
+            var votes = await _voteRepository.GetAllVotesAsync();
+            var totalVotes = votes.Count;
+
+            ViewData["TotalVotes"] = totalVotes;
+            return View(candidates.OrderByDescending(c => c.VoteCount).ToList());
         }
 
         // GET: Profile - show current user's profile and uploaded image
@@ -570,7 +598,22 @@ namespace E_Voting.Controllers
                 return RedirectToAction("Login");
 
             if (!ModelState.IsValid)
+            {
+                var errorMessages = ModelState
+                    .Where(x => x.Value.Errors.Count > 0)
+                    .SelectMany(x => x.Value.Errors.Select(e => e.ErrorMessage))
+                    .Where(msg => !string.IsNullOrEmpty(msg))
+                    .Distinct();
+
+                var fullError = "Please correct the highlighted fields and resubmit your candidate application.";
+                if (errorMessages.Any())
+                {
+                    fullError += " Errors: " + string.Join(" ", errorMessages);
+                }
+
+                TempData["ErrorMessage"] = fullError;
                 return View(model);
+            }
 
             try
             {

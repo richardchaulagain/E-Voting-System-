@@ -12,7 +12,6 @@ namespace E_Voting.Models
         [StringLength(500)]
         public string Bio { get; set; } = string.Empty;
 
-        [Url(ErrorMessage = "Please enter a valid photo URL")]
         public string PhotoUrl { get; set; } = string.Empty;
         public Microsoft.AspNetCore.Http.IFormFile? PhotoFile { get; set; }
         public Microsoft.AspNetCore.Http.IFormFile? SymbolFile { get; set; }

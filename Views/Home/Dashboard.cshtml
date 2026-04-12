@@ -12,20 +12,28 @@
                 <p class="text-muted">Cast your vote and help choose the right candidate</p>
             </div>
             <div class="header-actions">
-                <a asp-action="ApplyCandidate" class="btn btn-outline-primary btn-sm">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M12 5v14M5 12h14"></path>
-                    </svg>
-                    Apply as Candidate
-                </a>
-                @* <a asp-action="Logout" class="btn btn-outline-danger btn-sm">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                        <polyline points="16 17 21 12 16 7"></polyline>
-                        <line x1="21" y1="12" x2="9" y2="12"></line>
-                    </svg>
-                    Logout
-                </a> *@
+                @if (Model.ElectionActive)
+                {
+                    <a asp-action="ApplyCandidate" class="btn btn-outline-primary btn-sm">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 5v14M5 12h14"></path>
+                        </svg>
+                        Apply as Candidate
+                    </a>
+                    @if (Model.ResultsPublished)
+                    {
+                        <a asp-action="Results" class="btn btn-outline-success btn-sm">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M4 17h16M4 12h10M4 7h16"></path>
+                            </svg>
+                            View Results
+                        </a>
+                    }
+                }
+                else
+                {
+                    <span class="text-muted">No active election currently. Check back later.</span>
+                }
             </div>
         </div>
 
@@ -114,8 +122,15 @@
                             <p class="candidate-bio">@candidate.Bio</p>
                             <div class="candidate-stats">
                                 <div class="votes-stat">
-                                    <span class="votes-count">@candidate.VoteCount</span>
-                                    <span class="votes-label">Votes</span>
+                                    @if (Model.ResultsPublished)
+                                    {
+                                        <span class="votes-count">@candidate.VoteCount</span>
+                                        <span class="votes-label">Votes</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="votes-label">Results hidden until published</span>
+                                    }
                                 </div>
                             </div>
                         </div>
@@ -154,3 +169,271 @@
         }
     </div>
 </div>
+
+<!-- Chatbot Widget -->
+<div id="chatbot-widget">
+    <button id="chatbot-toggle" class="chatbot-btn">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+    </button>
+</div>
+
+<div id="chatbot-modal" class="chatbot-modal">
+    <div class="chatbot-container">
+        <div class="chatbot-header">
+            <h4>E-Voting Assistant</h4>
+            <button id="chatbot-close" class="chatbot-close">&times;</button>
+        </div>
+        <div id="chatbot-messages" class="chatbot-messages">
+            <!-- Messages will be added here -->
+        </div>
+        <div class="chatbot-input-area">
+            <input type="text" id="chatbot-input" placeholder="Type your question..." />
+            <button id="chatbot-send" class="chatbot-send-btn">Send</button>
+        </div>
+        <div id="chatbot-suggestions" class="chatbot-suggestions">
+            <!-- Suggestions will be loaded here -->
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const chatbotToggle = document.getElementById('chatbot-toggle');
+        const chatbotModal = document.getElementById('chatbot-modal');
+        const chatbotClose = document.getElementById('chatbot-close');
+        const chatbotInput = document.getElementById('chatbot-input');
+        const chatbotSend = document.getElementById('chatbot-send');
+        const chatbotMessages = document.getElementById('chatbot-messages');
+        const chatbotSuggestions = document.getElementById('chatbot-suggestions');
+
+        let userName = '@Model.CurrentUser?.FullName' || 'User';
+
+        // Toggle chatbot modal
+        chatbotToggle.addEventListener('click', function() {
+            chatbotModal.style.display = 'flex';
+            if (chatbotMessages.children.length === 0) {
+                loadSuggestions();
+                showGreeting();
+            }
+        });
+
+        chatbotClose.addEventListener('click', function() {
+            chatbotModal.style.display = 'none';
+        });
+
+        // Send message
+        chatbotSend.addEventListener('click', sendMessage);
+        chatbotInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        function showGreeting() {
+            const now = new Date();
+            const hour = now.getHours();
+            let greeting = 'Good evening';
+            if (hour < 12) greeting = 'Good morning';
+            else if (hour < 17) greeting = 'Good afternoon';
+
+            addMessage(`${greeting}, ${userName}! How can I help you?`, 'bot');
+        }
+
+        function loadSuggestions() {
+            fetch('/api/chat/suggestions')
+                .then(response => response.json())
+                .then(questions => {
+                    chatbotSuggestions.innerHTML = '';
+                    questions.forEach(question => {
+                        const btn = document.createElement('button');
+                        btn.className = 'suggestion-btn';
+                        btn.textContent = question;
+                        btn.addEventListener('click', function() {
+                            chatbotInput.value = question;
+                            sendMessage();
+                        });
+                        chatbotSuggestions.appendChild(btn);
+                    });
+                })
+                .catch(error => console.error('Error loading suggestions:', error));
+        }
+
+        function sendMessage() {
+            const message = chatbotInput.value.trim();
+            if (!message) return;
+
+            addMessage(message, 'user');
+            chatbotInput.value = '';
+
+            fetch('/api/chat/message', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ message: message })
+            })
+            .then(response => response.json())
+            .then(data => {
+                addMessage(data.answer, 'bot');
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                addMessage('Sorry, something went wrong. Please try again.', 'bot');
+            });
+        }
+
+        function addMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `chatbot-message ${sender}`;
+            messageDiv.textContent = text;
+            chatbotMessages.appendChild(messageDiv);
+            chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
+        }
+    });
+</script>
+
+<style>
+    /* Chatbot Styles */
+    #chatbot-widget {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 1000;
+    }
+
+    .chatbot-btn {
+        background: #2b5bd9;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 60px;
+        height: 60px;
+        cursor: pointer;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        transition: 0.3s;
+    }
+
+    .chatbot-btn:hover {
+        background: #2348a8;
+        transform: scale(1.05);
+    }
+
+    .chatbot-modal {
+        display: none;
+        position: fixed;
+        bottom: 90px;
+        right: 20px;
+        width: 350px;
+        max-height: 500px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+        z-index: 1001;
+        flex-direction: column;
+    }
+
+    .chatbot-container {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+
+    .chatbot-header {
+        background: #2b5bd9;
+        color: white;
+        padding: 15px;
+        border-radius: 12px 12px 0 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .chatbot-close {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 24px;
+        cursor: pointer;
+    }
+
+    .chatbot-messages {
+        flex: 1;
+        padding: 15px;
+        overflow-y: auto;
+        max-height: 300px;
+    }
+
+    .chatbot-message {
+        margin-bottom: 10px;
+        padding: 8px 12px;
+        border-radius: 18px;
+        max-width: 80%;
+        word-wrap: break-word;
+    }
+
+    .chatbot-message.user {
+        background: #2b5bd9;
+        color: white;
+        align-self: flex-end;
+        margin-left: auto;
+    }
+
+    .chatbot-message.bot {
+        background: #f1f1f1;
+        color: #333;
+    }
+
+    .chatbot-input-area {
+        display: flex;
+        padding: 15px;
+        border-top: 1px solid #eee;
+    }
+
+    #chatbot-input {
+        flex: 1;
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 20px;
+        outline: none;
+    }
+
+    .chatbot-send-btn {
+        background: #2b5bd9;
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 20px;
+        margin-left: 8px;
+        cursor: pointer;
+    }
+
+    .chatbot-suggestions {
+        padding: 0 15px 15px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+
+    .suggestion-btn {
+        background: #f8f9fa;
+        border: 1px solid #ddd;
+        padding: 5px 10px;
+        border-radius: 15px;
+        cursor: pointer;
+        font-size: 12px;
+        transition: 0.3s;
+    }
+
+    .suggestion-btn:hover {
+        background: #e9ecef;
+    }
+
+    @@media (max-width: 768px) {
+        .chatbot-modal {
+            width: 90%;
+            right: 5%;
+        }
+    }
+</style>
